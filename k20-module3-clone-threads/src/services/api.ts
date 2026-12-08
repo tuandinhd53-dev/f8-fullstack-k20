@@ -23,28 +23,30 @@ api.interceptors.request.use(
     },
 );
 
-api.interceptors.response.use((response) => {
-    return response;
+api.interceptors.response.use(
+    (response) => {
+        return response;
+    },
 
     async (error) => {
-        const originalRequest = error.config
+        const originalRequest = error.config;
 
-        if(error.response.status === 401 && !originalRequest._retry) {
+        if (error.response?.status === 401 && !originalRequest._retry) {
+            originalRequest._retry = true;
 
-            const refreshToken =localStorage.get("refresh_token")
-                
+            const refreshToken = localStorage.getItem("refresh_token");
 
-            if(refreshToken) {
+            if (refreshToken) {
                 try {
-                    
-                } catch (error) {
-                    
-                }
+                    const res = await api.post("/auth/refresh/", {
+                        refresh_token: refreshToken,
+                    });
+                } catch (error) {}
             }
         }
-    }
 
-
-});
+        return Promise.reject(error);
+    },
+);
 
 export default api;
