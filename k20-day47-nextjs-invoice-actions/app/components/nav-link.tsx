@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -8,8 +9,12 @@ type NavLinkProps = {
     href: string;
     children: ReactNode;
 };
-export default function NavLink({ href, children }: NavLinkProps) {
+
+// Component xử lý logic xác định đường dẫn hiện tại.
+function NavLinkContent({ href, children }: NavLinkProps) {
     const pathName = usePathname();
+
+    // Kiểm tra link hiện tại có trùng với URL đang truy cập không.
     const isActive =
         href === "/dashboard" ? pathName === href : pathName.startsWith(href);
 
@@ -24,5 +29,20 @@ export default function NavLink({ href, children }: NavLinkProps) {
         >
             {children}
         </Link>
+    );
+}
+
+// Component bên ngoài cung cấp Suspense cho NavLinkContent.
+export default function NavLink({ href, children }: NavLinkProps) {
+    return (
+        <Suspense
+            fallback={
+                <span className="rounded-lg px-4 py-3 text-sm text-slate-600">
+                    {children}
+                </span>
+            }
+        >
+            <NavLinkContent href={href}>{children}</NavLinkContent>
+        </Suspense>
     );
 }

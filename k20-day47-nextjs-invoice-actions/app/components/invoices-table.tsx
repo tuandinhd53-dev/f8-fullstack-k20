@@ -1,6 +1,6 @@
 import { fetchFilteredInvoices, fetchTotalPages } from "@/app/data";
+import { deleteInvoice } from "../actions";
 import Link from "next/link";
-
 import Pagination from "./pagination";
 
 type InvoicesPageProps = {
@@ -55,67 +55,66 @@ export default async function InvoicesTable({
                         </thead>
 
                         <tbody className="divide-y divide-slate-100">
-                            {invoices.length > 0 ? (
-                                invoices.map((invoice) => (
-                                    <tr
-                                        key={invoice.id}
-                                        className="hover:bg-slate-50"
-                                    >
-                                        <td className="px-5 py-4">
-                                            {invoice.id}
-                                        </td>
+                            {invoices.map((invoice) => (
+                                <tr
+                                    key={invoice.id}
+                                    className="hover:bg-slate-50"
+                                >
+                                    <td className="px-5 py-4">{invoice.id}</td>
 
-                                        <td className="px-5 py-4 font-medium text-slate-900">
-                                            {invoice.name}
-                                        </td>
+                                    <td className="px-5 py-4 font-medium text-slate-900">
+                                        {invoice.name}
+                                    </td>
 
-                                        <td className="px-5 py-4">
-                                            {invoice.amount.toLocaleString(
-                                                "vi-VN",
-                                            )}{" "}
-                                            ₫
-                                        </td>
+                                    <td className="px-5 py-4">
+                                        {invoice.amount.toLocaleString("vi-VN")}{" "}
+                                        ₫
+                                    </td>
 
-                                        <td className="px-5 py-4">
-                                            <span
-                                                className={`rounded-full px-3 py-1 text-xs font-medium ${
-                                                    invoice.status === "paid"
-                                                        ? "bg-green-100 text-green-700"
-                                                        : "bg-yellow-100 text-yellow-700"
-                                                }`}
+                                    <td className="px-5 py-4">
+                                        <span
+                                            className={`rounded-full px-3 py-1 text-xs font-medium ${
+                                                invoice.status === "paid"
+                                                    ? "bg-green-100 text-green-700"
+                                                    : "bg-yellow-100 text-yellow-700"
+                                            }`}
+                                        >
+                                            {invoice.status}
+                                        </span>
+                                    </td>
+
+                                    <td className="px-5 py-4 text-slate-500">
+                                        {new Date(
+                                            invoice.date,
+                                        ).toLocaleDateString("vi-VN")}
+                                    </td>
+
+                                    <td className="px-5 py-4">
+                                        <div className="flex items-center gap-2">
+                                            <Link
+                                                href={`/dashboard/invoices/${invoice.id}/edit`}
+                                                className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
                                             >
-                                                {invoice.status}
-                                            </span>
-                                        </td>
+                                                Sửa
+                                            </Link>
 
-                                        <td className="px-5 py-4 text-slate-500">
-                                            {new Date(
-                                                invoice.date,
-                                            ).toLocaleDateString("vi-VN")}
-                                        </td>
-
-                                        <td className="px-5 py-4">
-                                            <div className="flex items-center gap-2">
-                                                <Link
-                                                    href={`/dashboard/invoices/${invoice.id}/edit`}
-                                                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                                            <form
+                                                action={deleteInvoice.bind(
+                                                    null,
+                                                    invoice.id,
+                                                )}
+                                            >
+                                                <button
+                                                    type="submit"
+                                                    className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
                                                 >
-                                                    Sửa
-                                                </Link>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))
-                            ) : (
-                                <tr>
-                                    <td
-                                        colSpan={5}
-                                        className="px-5 py-10 text-center text-slate-500"
-                                    >
-                                        Không tìm thấy hóa đơn nào
+                                                    Xóa
+                                                </button>
+                                            </form>
+                                        </div>
                                     </td>
                                 </tr>
-                            )}
+                            ))}
                         </tbody>
                     </table>
                 </div>
