@@ -1,4 +1,5 @@
 import { fetchFilteredInvoices, fetchTotalPages } from "@/app/data";
+import Link from "next/link";
 
 import Pagination from "./pagination";
 
@@ -46,6 +47,10 @@ export default async function InvoicesTable({
                                 <th className="px-5 py-4 font-semibold">
                                     Ngày
                                 </th>
+
+                                <th className="px-5 py-4 font-semibold">
+                                    Hành động
+                                </th>
                             </tr>
                         </thead>
 
@@ -87,6 +92,17 @@ export default async function InvoicesTable({
                                             {new Date(
                                                 invoice.date,
                                             ).toLocaleDateString("vi-VN")}
+                                        </td>
+
+                                        <td className="px-5 py-4">
+                                            <div className="flex items-center gap-2">
+                                                <Link
+                                                    href={`/dashboard/invoices/${invoice.id}/edit`}
+                                                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                                                >
+                                                    Sửa
+                                                </Link>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))
