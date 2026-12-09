@@ -6,8 +6,10 @@ import { redirect } from "next/navigation";
 
 import z from "zod";
 
+// / Khởi tạo kết nối
 const sql = neon(process.env.DATABASE_URL!);
 
+// Định nghĩa Schema để kiểm tra dữ liệu nhận được từ Form
 const InvoicesSchema = z.object({
     customerId: z.coerce
         .number()
@@ -19,6 +21,8 @@ const InvoicesSchema = z.object({
     }),
 });
 
+// Server Action xử lý việc tạo hóa đơn mới.
+// Nhận FormData được gửi lên khi người dùng Submit Form.
 export async function createInvoice(formData: FormData) {
     const validatedFields = InvoicesSchema.safeParse({
         customerId: formData.get("customerId"),
@@ -40,7 +44,10 @@ export async function createInvoice(formData: FormData) {
     redirect("/dashboard/invoices");
 }
 
+// Server Action xử lý việc cập nhật hóa đơn.
 export async function updateInvoice(id: string, formData: FormData) {
+    // Kiểm tra và chuyển đổi dữ liệu nhận được từ Form
+
     const validatedFields = InvoicesSchema.safeParse({
         customerId: formData.get("customerId"),
         amount: formData.get("amount"),
@@ -51,14 +58,20 @@ export async function updateInvoice(id: string, formData: FormData) {
         throw new Error("Dữ liệu hóa đơn không hợp lệ");
     }
 
+    // Lấy dữ liệu đã được kiểm tra thành công.
     const { customerId, amount, status } = validatedFields.data;
 
+    // Thêm hóa đơn mới vào bảng invoices.
     await sql`UPDATE  invoices SET customer_id = ${customerId}, amount = ${amount}, status = ${status} WHERE id = ${id}`;
 
+    // Làm mới dữ liệu được cache tại trang danh sách hóa đơn.
     revalidatePath("/dashboard/invoices");
+
+    // Chuyển người dùng về trang danh sách hóa đơn sau khi tạo thành công.
     redirect("/dashboard/invoices");
 }
 
+// Server Action xử lý việc xóa hóa đơn theo UUID.
 export async function deleteInvoice(id: string) {
     await sql`DELETE FROM invoices WHERE id = ${id}`;
 
