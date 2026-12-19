@@ -119,6 +119,23 @@ app.put("/movies/:id", (req, res) => {
     return res.status(200).json(movie);
 });
 
+// Xóa phim theo id khỏi mảng trên RAM; trả 404 nếu không tồn tại hoặc 204 không nội dung nếu xóa thành công
+app.delete("/movies/:id", (req, res) => {
+    const idMovie = Number(req.params.id);
+    const indexMovie = movies.findIndex((movie) => movie.id === idMovie);
+
+    if (indexMovie === -1) {
+        return res.status(404).json({ message: "Không tìm thấy phim" });
+    }
+
+    movies.splice(indexMovie, 1);
+    return res.status(204).send();
+});
+
+
+
+
+
 app.listen(port, () => {
     console.log(`Server is running at http://localhost:${port}`);
 });
