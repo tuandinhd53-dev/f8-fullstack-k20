@@ -15,6 +15,24 @@ const movies = [
     { id: 3, title: "Mai", year: 2024 },
 ];
 
+function isValidMovies(body) {
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return "Dữ liệu phim không hợp lệ";
+    }
+
+    const { title, year } = body;
+
+    if (typeof title !== "string" || title.trim() === "") {
+        return "title phải là chuỗi khác rỗng";
+    }
+
+    if (!Number.isInteger(year) || year < 1888) {
+        return "year phải là số nguyên từ 1888 trở lên";
+    }
+
+    return null;
+}
+
 app.get("/", (req, res) => {
     res.send(`<!DOCTYPE html>
 <html lang="vi">
@@ -57,6 +75,30 @@ app.get("/movies/:id", (req, res) => {
     }
     return res.status(200).json(movie);
 });
+
+ // Cập nhật thông tin phim theo id sau khi kiểm tra tồn tại và tính hợp lệ của dữ liệu gửi lên
+app.post("/movies", (req, res) => {
+    const nextId = movies.length
+        ? Math.max(...movies.map((movie) => movie.id)) + 1
+        : 1;
+    const { title, year } = req.body;
+
+    const error = isValidMovies(req.body);
+
+    if (error) {
+        return res.status(400).json({ message: error });
+    }
+
+    const newMovie = {
+        id: nextId,
+        title: title.trim(),
+        year,
+    };
+    movies.push(newMovie);
+    return res.status(201).json(newMovie);
+});
+
+
 
 app.listen(port, () => {
     console.log(`Server is running at http://localhost:${port}`);
