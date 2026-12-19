@@ -42,6 +42,21 @@ app.get("/movies", (req, res) => {
     return res.status(200).json(movies);
 });
 
+// Trả về một phim theo id; trả 404 JSON nếu id không hợp lệ hoặc không tồn tại
+app.get("/movies/:id", (req, res) => {
+    const movieId = Number(req.params.id);
+
+    if (!Number.isInteger(movieId) || movieId <= 0) {
+        return res.status(404).json({ message: "Không tìm thấy phim" });
+    }
+
+    const movie = movies.find((movie) => movie.id === movieId);
+
+    if (!movie) {
+        return res.status(404).json({ message: "Không tìm thấy phim" });
+    }
+    return res.status(200).json(movie);
+});
 
 app.listen(port, () => {
     console.log(`Server is running at http://localhost:${port}`);
