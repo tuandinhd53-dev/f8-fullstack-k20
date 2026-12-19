@@ -76,7 +76,7 @@ app.get("/movies/:id", (req, res) => {
     return res.status(200).json(movie);
 });
 
- // Cập nhật thông tin phim theo id sau khi kiểm tra tồn tại và tính hợp lệ của dữ liệu gửi lên
+// Kiểm tra dữ liệu đầu vào, cấp id không trùng trên RAM và thêm phim mới (trả 201 hoặc 400 JSON)
 app.post("/movies", (req, res) => {
     const nextId = movies.length
         ? Math.max(...movies.map((movie) => movie.id)) + 1
@@ -98,7 +98,26 @@ app.post("/movies", (req, res) => {
     return res.status(201).json(newMovie);
 });
 
+// Cập nhật thông tin phim theo id sau khi kiểm tra tồn tại và tính hợp lệ của dữ liệu gửi lên
+app.put("/movies/:id", (req, res) => {
+    const idMovie = Number(req.params.id);
+    const movie = movies.find((movie) => movie.id === idMovie);
 
+    if (!movie) {
+        return res.status(404).json({ message: "Không tìm thấy phim" });
+    }
+
+    const error = isValidMovies(req.body);
+
+    if (error) {
+        return res.status(400).json({ message: error });
+    }
+
+    movie.title = req.body.title.trim();
+    movie.year = req.body.year;
+
+    return res.status(200).json(movie);
+});
 
 app.listen(port, () => {
     console.log(`Server is running at http://localhost:${port}`);
