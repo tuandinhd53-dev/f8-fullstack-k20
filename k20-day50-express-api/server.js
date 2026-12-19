@@ -81,13 +81,14 @@ app.post("/movies", (req, res) => {
     const nextId = movies.length
         ? Math.max(...movies.map((movie) => movie.id)) + 1
         : 1;
-    const { title, year } = req.body;
 
     const error = isValidMovies(req.body);
 
     if (error) {
         return res.status(400).json({ message: error });
     }
+
+    const { title, year } = req.body;
 
     const newMovie = {
         id: nextId,
@@ -132,9 +133,19 @@ app.delete("/movies/:id", (req, res) => {
     return res.status(204).send();
 });
 
+// Demo lỗi bất ngờ trong route async
+app.get("/boom", async (req, res) => {
+    throw new Error("Lỗi giả lập để kiểm tra error handling");
+});
 
+app.use((req, res) => {
+    res.status(404).json({ message: "Không tìm thấy đường dẫn" });
+});
 
-
+app.use((err, req, res, next) => {
+    console.error(err.message);
+    res.status(500).json({ message: "Lỗi server" });
+});
 
 app.listen(port, () => {
     console.log(`Server is running at http://localhost:${port}`);
