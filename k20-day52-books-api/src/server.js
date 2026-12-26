@@ -10,15 +10,15 @@ app.use(express.json());
 
 app.use("/books", bookRouter);
 
-// Xử lý URL không tồn tại
-app.use((req, res) => {
-    res.status(404).json({ message: "Không tìm thấy đường dẫn" });
-});
-
 // Xử lý lỗi server
 app.use((err, req, res, next) => {
     console.error(err);
     res.status(500).json({ message: "Lỗi server" });
+});
+
+// Xử lý URL không tồn tại
+app.use((req, res) => {
+    res.status(404).json({ message: "Không tìm thấy đường dẫn" });
 });
 
 app.listen(port, () => {
