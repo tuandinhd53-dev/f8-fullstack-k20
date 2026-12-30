@@ -4,10 +4,9 @@ import type {
     RegisterReq,
     LoginReq,
     LoginRes,
-    RefreshTokenReq,
-    RefreshTokenRes,
+    AuthUser,
 } from "@/types/auth";
-
+import type { ApiRes } from "@/types/api";
 export const authService = {
     // Đăng ký tài khoản mới
     register: async (data: RegisterReq) => {
@@ -23,9 +22,10 @@ export const authService = {
         return res.data;
     },
 
-    // Làm mới Access Token khi Token cũ hết hạn
-    refreshToken: async (data: RefreshTokenReq) => {
-        const res = await api.post<RefreshTokenRes>("/api/auth/refresh", data);
+    // Lấy thông tin User hiện tại
+    getMe: async () => {
+        const res = await api.get<ApiRes<AuthUser>>("/api/auth/user");
+
         return res.data;
     },
 };
