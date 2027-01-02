@@ -1,4 +1,5 @@
 import express from "express";
+import authRoute from "./routes/auth.route.js";
 import bookRouter from "./routes/book.route.js";
 import { pool } from "./db.js";
 
@@ -6,6 +7,8 @@ const port = 3000;
 const app = express();
 
 app.use(express.json());
+
+app.use("/auth", authRoute);
 app.use("/books", bookRouter);
 
 // Xử lý lỗi server

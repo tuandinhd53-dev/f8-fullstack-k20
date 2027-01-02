@@ -1,13 +1,17 @@
 import { Router } from "express";
 import { books } from "../db/schema.js";
 import { db } from "../db.js";
-import { asc, ilike, eq, desc } from "drizzle-orm";
+import { asc, ilike, eq } from "drizzle-orm";
 import {
     createBookSchema,
     updateBookSchema,
 } from "../validators/book.validators.js";
 
+import { requireAuth, requireRoles } from "../middlewares/auth.js";
+
 const router = Router();
+
+const librarianOnly = [requireAuth, requireRoles("librarian")];
 
 // Parse query string thành số nguyên dương, trả về null nếu không hợp lệ
 function parseQueryInt(value, defaultValue) {
@@ -91,7 +95,7 @@ router.get("/:id", async (req, res, next) => {
 });
 
 // POST /books
-router.post("/", async (req, res, next) => {
+router.post("/", librarianOnly, async (req, res, next) => {
     try {
         // Lấy dữ liệu client gửi lên trong req.body
         // Dùng Zod kiểm tra dữ liệu theo createBookSchema
@@ -117,7 +121,7 @@ router.post("/", async (req, res, next) => {
 });
 
 // PATCH /books/:id
-router.patch("/:id", async (req, res, next) => {
+router.patch("/:id", librarianOnly, async (req, res, next) => {
     try {
         // Lấy ID từ URL và validate ID
         const id = parseQueryInt(req.params.id, null);
@@ -170,7 +174,7 @@ router.patch("/:id", async (req, res, next) => {
 });
 
 // DELETE /books/:id
-router.delete("/:id", async (req, res, next) => {
+router.delete("/:id", librarianOnly, async (req, res, next) => {
     try {
         // Lấy ID từ URL và validate
         const id = parseQueryInt(req.params.id, null);

@@ -9,3 +9,13 @@ export const books = pgTable("books", {
         .defaultNow()
         .notNull(),
 });
+
+export const users = pgTable("users", {
+    id: serial("id").primaryKey(),
+    email: text("email").notNull().unique(),
+    passwordHash: text("password_hash").notNull(),
+    role: text("role").notNull().default("reader"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+        .defaultNow()
+        .notNull(),
+});
