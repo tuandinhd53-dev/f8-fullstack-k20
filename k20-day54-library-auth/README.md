@@ -1,25 +1,64 @@
-# Day 53 – Library Books API
+# Day 54 - Library API Authentication & Authorization
 
-REST API quản lý danh mục sách được xây dựng bằng Node.js, Express, PostgreSQL và Drizzle ORM. Sử dụng Zod để validate dữ liệu đầu vào và bcrypt để thực hành băm, xác minh mật khẩu.
+RESTful API quản lý thư viện sách, xây dựng bằng Node.js, Express, PostgreSQL và Drizzle ORM.
 
-## 1. Công nghệ sử dụng
+Project mở rộng từ Day53 Library API, bổ sung chức năng xác thực người dùng bằng JWT và phân quyền truy cập theo vai trò (`reader`, `librarian`).
+
+## 1. Technologies
 
 - Node.js
-- Express 5
-- PostgreSQL
+- Express.js
+- PostgreSQL (Neon)
 - Drizzle ORM
-- Drizzle Kit
 - Zod
 - bcrypt
+- jose (JWT)
 - dotenv
+- pnpm
 
-## 2. Cài đặt
+## 2. Features
+
+### Authentication
+
+- Register tài khoản mới.
+- Mã hóa mật khẩu bằng bcrypt trước khi lưu database.
+- Kiểm tra email trùng lặp.
+- Login bằng email và password.
+- Tạo JWT Access Token với thời hạn 15 phút.
+- Xác thực JWT bằng chữ ký và thời hạn token.
+- Lấy thông tin người dùng hiện tại qua `/auth/me`.
+
+### Authorization
+
+Hệ thống có hai vai trò:
+
+| Role | Permissions |
+|---|---|
+| `reader` | Xem danh sách và chi tiết sách |
+| `librarian` | Xem, thêm, sửa và xóa sách |
+
+Tài khoản đăng ký mới luôn có role mặc định là `reader`.
+
+### Books API
+
+- Lấy danh sách sách.
+- Lấy thông tin sách theo ID.
+- Thêm sách.
+- Cập nhật sách.
+- Xóa sách.
+
+## 3. Installation
 
 Clone repository:
 
 ```bash
-git clone https://github.com/tuandinhd53-dev/k20-day53-library-api.git
-cd k20-day53-library-api
+git clone https://github.com/tuandinhd53-dev/f8-fullstack-k20.git
+```
+
+Di chuyển vào project:
+
+```bash
+cd f8-fullstack-k20/k20-day54-library-auth
 ```
 
 Cài đặt dependencies:
@@ -28,207 +67,238 @@ Cài đặt dependencies:
 pnpm install
 ```
 
+## 4. Environment Variables
+
 Tạo file `.env` từ `.env.example`:
 
 ```bash
 cp .env.example .env
 ```
 
-Cấu hình biến môi trường trong file `.env`:
+Cấu hình các biến môi trường trong file `.env`:
 
 ```env
-DATABASE_URL=your_postgresql_connection_string
+DATABASE_URL=your_neon_database_url
+JWT_SECRET=your_secure_random_secret
 ```
 
-`DATABASE_URL` là connection string dùng để kết nối đến PostgreSQL.
+- `DATABASE_URL`: Connection string của PostgreSQL database.
+- `JWT_SECRET`: Secret key dùng để ký và xác thực JWT.
 
-**Lưu ý:** Không commit file `.env` hoặc `node_modules` lên GitHub.
+Không commit file `.env` lên GitHub.
 
-## 3. Database và Migration
+## 5. Database Migration
 
-Sinh migration từ schema Drizzle:
+Generate migration:
 
 ```bash
 pnpm db:generate
 ```
 
-Chạy migration để tạo bảng trong PostgreSQL:
+Run migration:
 
 ```bash
 pnpm db:migrate
 ```
 
-Các file migration được lưu trong thư mục `drizzle/`.
+Database sử dụng hai bảng chính:
 
-## 4. Seed dữ liệu mẫu
+### users
 
-Chạy script seed:
+| Column | Description |
+|---|---|
+| `id` | Primary key |
+| `email` | Email duy nhất |
+| `password_hash` | Mật khẩu đã hash |
+| `role` | Vai trò, mặc định `reader` |
+| `created_at` | Thời gian tạo tài khoản |
 
-```bash
-node src/seed.js
-```
+### books
 
-Dữ liệu mẫu gồm ít nhất 6 đầu sách, trong đó có ít nhất 3 tên sách chứa từ `Node`.
+Lưu trữ thông tin sách theo schema của project.
 
-## 5. Khởi động server
+## 6. Run Server
+
+Khởi động development server:
 
 ```bash
 pnpm dev
 ```
 
-Server chạy tại:
+Server mặc định chạy tại:
 
 ```text
 http://localhost:3000
 ```
 
-## 6. Schema books
-
-| Trường    | Kiểu dữ liệu     | Mô tả                            |
-| --------- | ---------------- | -------------------------------- |
-| id        | Serial / Integer | Khóa chính tự tăng               |
-| title     | Text             | Tên sách                         |
-| author    | Text             | Tác giả                          |
-| price     | Integer          | Giá sách, không âm               |
-| createdAt | Timestamp        | Thời điểm tạo, mặc định hiện tại |
-
 ## 7. API Endpoints
 
-### GET /books
-
-Lấy danh sách sách, hỗ trợ tìm kiếm và phân trang.
-
-```http
-GET /books?q=node&page=1&limit=2
-```
-
-- `q`: tìm theo một phần tên sách, không phân biệt hoa thường.
-- `page`: số trang, mặc định `1`.
-- `limit`: số bản ghi mỗi trang, mặc định `5`.
-- Sắp xếp theo `id` tăng dần.
-- Trả về mảng sách, nếu không có kết quả trả `[]`.
-
-### GET /books/:id
-
-Lấy thông tin sách theo ID.
-
-```http
-GET /books/1
-```
-
-- `200`: tìm thấy sách.
-- `400`: ID không hợp lệ.
-- `404`: không tồn tại sách tương ứng.
-
-### POST /books
-
-Tạo sách mới.
-
-```http
-POST /books
-Content-Type: application/json
-```
-
-Request body:
-
-```json
-{
-    "title": "Node thực hành",
-    "author": "Mai An",
-    "price": 120000
-}
-```
-
-Response `201 Created`:
-
-```json
-{
-    "id": 7,
-    "title": "Node thực hành",
-    "author": "Mai An",
-    "price": 120000,
-    "createdAt": "2026-12-26T04:00:00.000Z"
-}
-```
-
-ID và thời điểm tạo được sinh tự động bởi database.
-
-### PATCH /books/:id
-
-Cập nhật một hoặc nhiều trường của sách.
-
-```http
-PATCH /books/1
-Content-Type: application/json
-```
-
-Request body:
-
-```json
-{
-    "price": 0
-}
-```
-
-Chỉ cập nhật trường được gửi. Các trường còn lại giữ nguyên.
-
-- `200`: cập nhật thành công.
-- `400`: ID hoặc dữ liệu không hợp lệ, body không có trường được hỗ trợ.
-- `404`: không tồn tại sách.
-
-### DELETE /books/:id
-
-Xóa sách theo ID.
-
-```http
-DELETE /books/1
-```
-
-- `204`: xóa thành công, không trả body.
-- `400`: ID không hợp lệ.
-- `404`: không tồn tại sách.
-
-## 8. Băm và xác minh mật khẩu bằng bcrypt
-
-Chạy script:
-
-```bash
-node src/bcrypt.js
-```
-
-Script thực hiện:
-
-- Băm cùng một mật khẩu hai lần.
-- Kiểm tra hai mã băm có khác nhau hay không.
-- Dùng `bcrypt.compare()` kiểm tra mật khẩu đúng.
-- Dùng `bcrypt.compare()` kiểm tra mật khẩu sai.
-
-Kết quả mong đợi:
+Base URL:
 
 ```text
-Hai mã băm khác nhau: true
-Mật khẩu đúng khớp: true
-Mật khẩu sai khớp: false
+http://localhost:3000
 ```
 
-bcrypt sử dụng salt ngẫu nhiên nên cùng một mật khẩu có thể tạo ra các hash khác nhau. Khi xác minh, bcrypt kiểm tra mật khẩu nhập vào với hash đã lưu, không giải mã hash để khôi phục mật khẩu gốc.
+### Authentication
 
-## 9. Tự kiểm tra
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| POST | `/auth/register` | Đăng ký tài khoản | Public |
+| POST | `/auth/login` | Đăng nhập | Public |
+| GET | `/auth/me` | Lấy thông tin người dùng hiện tại | Authenticated |
 
-- [ ] Chạy migration trên database PostgreSQL trống.
-- [ ] POST tạo sách mới và GET đọc lại sách theo ID trả về.
-- [ ] GET `/books?q=node&limit=2&page=1` và trang 2, kiểm tra kết quả lọc và ID không lặp.
-- [ ] PATCH cập nhật `price: 0`, các trường còn lại giữ nguyên.
-- [ ] DELETE sách vừa tạo và GET lại trả `404`.
-- [ ] GET `/books?page=0` trả `400`.
-- [ ] Chạy script bcrypt, hai hash khác nhau, mật khẩu đúng trả `true`, mật khẩu sai trả `false`.
+#### Register
 
-## 10. Environment
-
-File `.env.example`:
-
-```env
-DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require
+```http
+POST /auth/register
+Content-Type: application/json
 ```
 
-Không đưa thông tin kết nối database thật lên repository công khai.
+Request body:
+
+```json
+{
+  "email": "test@gmail.com",
+  "password": "12345678"
+}
+```
+
+Successful response: `201 Created`
+
+```json
+{
+  "id": 1,
+  "email": "test@gmail.com",
+  "role": "reader"
+}
+```
+
+Các trường hợp lỗi:
+
+- `400 Bad Request`: Thiếu email hoặc password không hợp lệ.
+- `409 Conflict`: Email đã tồn tại.
+
+#### Login
+
+```http
+POST /auth/login
+Content-Type: application/json
+```
+
+Request body:
+
+```json
+{
+  "email": "test@gmail.com",
+  "password": "12345678"
+}
+```
+
+Successful response: `200 OK`
+
+```json
+{
+  "accessToken": "your_access_token"
+}
+```
+
+Các trường hợp lỗi:
+
+- `400 Bad Request`: Dữ liệu đầu vào không hợp lệ.
+- `401 Unauthorized`: Email hoặc password không chính xác.
+
+#### Get Current User
+
+```http
+GET /auth/me
+Authorization: Bearer <accessToken>
+```
+
+Successful response: `200 OK`
+
+Trả về thông tin người dùng hiện tại, không bao gồm password hash.
+
+### Books
+
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| GET | `/books` | Lấy danh sách sách | Public |
+| GET | `/books/:id` | Lấy chi tiết sách | Public |
+| POST | `/books` | Thêm sách | Librarian |
+| PATCH | `/books/:id` | Cập nhật sách | Librarian |
+| DELETE | `/books/:id` | Xóa sách | Librarian |
+
+Các request thay đổi dữ liệu yêu cầu JWT hợp lệ và role `librarian`.
+
+Header:
+
+```http
+Authorization: Bearer <accessToken>
+```
+
+Request body của Books API phải tuân theo schema sách được định nghĩa trong project.
+
+## 8. Authentication & Authorization Flow
+
+1. User đăng ký tài khoản.
+2. Password được hash bằng bcrypt trước khi lưu database.
+3. User đăng nhập bằng email và password.
+4. Server kiểm tra thông tin đăng nhập.
+5. Server tạo JWT chứa `id` và `role`, thời hạn 15 phút.
+6. Client gửi JWT trong Authorization Header.
+7. `requireAuth` xác thực token.
+8. `requireRoles` kiểm tra quyền truy cập.
+9. Server xử lý request nếu người dùng có đủ quyền.
+
+## 9. HTTP Status Codes
+
+| Status | Meaning |
+|---|---|
+| `200` | OK |
+| `201` | Created |
+| `400` | Bad Request |
+| `401` | Unauthorized |
+| `403` | Forbidden |
+| `404` | Not Found |
+| `409` | Conflict |
+| `500` | Internal Server Error |
+
+## 10. Security
+
+- Password được hash bằng bcrypt.
+- Không trả về password hash trong API response.
+- Không cho phép người dùng tự đăng ký với role `librarian`.
+- JWT được xác thực bằng chữ ký.
+- Access Token có thời hạn 15 phút.
+- API thay đổi dữ liệu sách yêu cầu quyền `librarian`.
+- Không commit `.env`, database credentials hoặc JWT secret lên GitHub.
+
+## 11. Project Structure
+
+```text
+k20-day54-library-auth/
+├── src/
+│   ├── db/
+│   │   └── schema.js
+│   ├── middlewares/
+│   │   └── auth.middleware.js
+│   ├── routes/
+│   │   ├── auth.route.js
+│   │   └── book.route.js
+│   ├── utils/
+│   │   └── jwt.js
+│   └── server.js
+├── drizzle/
+├── .env.example
+├── .gitignore
+├── drizzle.config.js
+├── package.json
+├── pnpm-lock.yaml
+└── README.md
+```
+
+---
+
+**Author:** [tuandinhd53-dev](https://github.com/tuandinhd53-dev)
+
+**Repository:** [f8-fullstack-k20](https://github.com/tuandinhd53-dev/f8-fullstack-k20)
